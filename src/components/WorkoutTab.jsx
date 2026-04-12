@@ -1,18 +1,193 @@
 import { useState } from 'react'
 import RestTimer from './RestTimer'
 
-const MUSCLE_GROUPS = [
-  { label: 'Chest', emoji: '💪' },
-  { label: 'Back', emoji: '🏋️' },
-  { label: 'Shoulders', emoji: '🔝' },
-  { label: 'Biceps', emoji: '💪' },
-  { label: 'Triceps', emoji: '🦾' },
-  { label: 'Legs', emoji: '🦵' },
-  { label: 'Glutes', emoji: '🍑' },
-  { label: 'Core', emoji: '🎯' },
-  { label: 'Cardio', emoji: '🏃' },
-  { label: 'Full Body', emoji: '🌟' },
-]
+const EXERCISE_LIBRARY = {
+  Chest: {
+    emoji: '🔴',
+    exercises: [
+      'Bench Press (Barbell)',
+      'Bench Press (Dumbbell)',
+      'Incline Bench Press (Barbell)',
+      'Incline Bench Press (Dumbbell)',
+      'Decline Bench Press',
+      'Chest Fly (Dumbbell)',
+      'Cable Fly (High)',
+      'Cable Fly (Mid)',
+      'Cable Fly (Low)',
+      'Pec Deck Machine',
+      'Push-ups',
+      'Dips (Chest-focused)',
+      'Smith Machine Bench Press',
+    ],
+  },
+  Lats: {
+    emoji: '🔵',
+    exercises: [
+      'Pull-ups',
+      'Chin-ups',
+      'Lat Pulldown (Wide)',
+      'Lat Pulldown (Close)',
+      'Lat Pulldown (Reverse)',
+      'Straight Arm Pulldown',
+    ],
+  },
+  'Upper Back': {
+    emoji: '🔵',
+    exercises: [
+      'Barbell Row',
+      'Dumbbell Row',
+      'T-Bar Row',
+      'Seated Cable Row',
+      'Chest Supported Row',
+      'Machine Row',
+    ],
+  },
+  'Lower Back': {
+    emoji: '🔵',
+    exercises: [
+      'Deadlift',
+      'Romanian Deadlift',
+      'Hyperextensions',
+      'Good Mornings',
+    ],
+  },
+  'Front Delts': {
+    emoji: '🔴',
+    exercises: [
+      'Overhead Press (Barbell)',
+      'Dumbbell Shoulder Press',
+      'Arnold Press',
+      'Front Raise (Plate)',
+      'Front Raise (Dumbbell)',
+      'Front Raise (Barbell)',
+    ],
+  },
+  'Side Delts': {
+    emoji: '🔴',
+    exercises: [
+      'Lateral Raises (Dumbbell)',
+      'Cable Lateral Raise',
+      'Machine Lateral Raise',
+    ],
+  },
+  'Rear Delts': {
+    emoji: '🔴',
+    exercises: [
+      'Reverse Fly (Dumbbell)',
+      'Face Pull',
+      'Rear Delt Machine Fly',
+      'Bent Over Lateral Raise',
+    ],
+  },
+  Biceps: {
+    emoji: '🟢',
+    exercises: [
+      'Barbell Curl',
+      'Dumbbell Curl',
+      'Hammer Curl',
+      'Concentration Curl',
+      'Preacher Curl',
+      'Cable Curl',
+      'Incline Dumbbell Curl',
+      'EZ Bar Curl',
+    ],
+  },
+  Triceps: {
+    emoji: '🟢',
+    exercises: [
+      'Tricep Pushdown (Rope)',
+      'Tricep Pushdown (Bar)',
+      'Skull Crushers',
+      'Overhead Tricep Extension',
+      'Dips (Tricep-focused)',
+      'Close Grip Bench Press',
+      'Cable Overhead Extension',
+      'Kickbacks',
+    ],
+  },
+  Quads: {
+    emoji: '🟡',
+    exercises: [
+      'Squats (Barbell)',
+      'Front Squats',
+      'Leg Press',
+      'Leg Extension',
+      'Hack Squat',
+      'Bulgarian Split Squat',
+      'Lunges',
+    ],
+  },
+  Hamstrings: {
+    emoji: '🟡',
+    exercises: [
+      'Romanian Deadlift',
+      'Lying Leg Curl',
+      'Seated Leg Curl',
+      'Good Mornings',
+      'Glute Ham Raise',
+    ],
+  },
+  Glutes: {
+    emoji: '🟡',
+    exercises: [
+      'Hip Thrust',
+      'Glute Bridge',
+      'Cable Kickbacks',
+      'Bulgarian Split Squat',
+      'Step-ups',
+    ],
+  },
+  Calves: {
+    emoji: '🟡',
+    exercises: [
+      'Standing Calf Raise',
+      'Seated Calf Raise',
+      'Donkey Calf Raise',
+      'Leg Press Calf Raise',
+    ],
+  },
+  Core: {
+    emoji: '🟣',
+    exercises: [
+      'Crunches',
+      'Sit-ups',
+      'Hanging Leg Raise',
+      'Lying Leg Raise',
+      'Plank',
+      'Cable Crunch',
+      'Russian Twists',
+      'Bicycle Crunch',
+      'Ab Wheel Rollout',
+    ],
+  },
+  Forearms: {
+    emoji: '⚫',
+    exercises: [
+      'Wrist Curl',
+      'Reverse Wrist Curl',
+      "Farmer's Walk",
+      'Dead Hangs',
+      'Plate Pinch',
+    ],
+  },
+  'Full Body': {
+    emoji: '🟠',
+    exercises: [
+      'Deadlift',
+      'Squat',
+      'Clean and Press',
+      'Snatch',
+      'Thrusters',
+      'Kettlebell Swings',
+      'Burpees',
+    ],
+  },
+}
+
+const MUSCLE_GROUPS = Object.keys(EXERCISE_LIBRARY).map((label) => ({
+  label,
+  emoji: EXERCISE_LIBRARY[label].emoji,
+}))
 
 const UNIT_OPTIONS = ['lbs', 'kg']
 
@@ -22,26 +197,30 @@ function generateId() {
 
 export default function WorkoutTab({ onSaveWorkout }) {
   const [exercises, setExercises] = useState([])
-  const [exerciseName, setExerciseName] = useState('')
-  const [muscleGroup, setMuscleGroup] = useState(MUSCLE_GROUPS[0].label)
+  const [selectedMuscle, setSelectedMuscle] = useState(MUSCLE_GROUPS[0].label)
+  const [searchQuery, setSearchQuery] = useState('')
   const [unit, setUnit] = useState('lbs')
   const [timerActive, setTimerActive] = useState(false)
   const [timerDuration, setTimerDuration] = useState(60)
   const [savedMessage, setSavedMessage] = useState('')
 
-  const addExercise = () => {
-    const name = exerciseName.trim()
-    if (!name) return
+  // All exercises flattened with their muscle group, for search
+  const allExercises = Object.entries(EXERCISE_LIBRARY).flatMap(([group, { exercises }]) =>
+    exercises.map((name) => ({ name, group }))
+  )
+
+  const searchResults = searchQuery.trim().length > 0
+    ? allExercises.filter((e) =>
+        e.name.toLowerCase().includes(searchQuery.toLowerCase())
+      )
+    : null
+
+  const addExercise = (name, muscleGroup) => {
     setExercises((prev) => [
       ...prev,
-      {
-        id: generateId(),
-        name,
-        muscleGroup,
-        sets: [],
-      },
+      { id: generateId(), name, muscleGroup, sets: [] },
     ])
-    setExerciseName('')
+    setSearchQuery('')
   }
 
   const removeExercise = (exId) => {
@@ -188,35 +367,69 @@ export default function WorkoutTab({ onSaveWorkout }) {
         <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">
           Add Exercise
         </h2>
-        <div className="flex flex-col gap-3">
-          <input
-            type="text"
-            value={exerciseName}
-            onChange={(e) => setExerciseName(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && addExercise()}
-            placeholder="Exercise name (e.g. Bench Press)"
-            className="w-full bg-dark-600 border border-dark-500 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-accent-500 transition-colors"
-          />
-          <div className="flex gap-3">
-            <select
-              value={muscleGroup}
-              onChange={(e) => setMuscleGroup(e.target.value)}
-              className="flex-1 bg-dark-600 border border-dark-500 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-accent-500 transition-colors appearance-none cursor-pointer"
-            >
-              {MUSCLE_GROUPS.map((mg) => (
-                <option key={mg.label} value={mg.label}>
-                  {mg.emoji} {mg.label}
-                </option>
-              ))}
-            </select>
-            <button
-              onClick={addExercise}
-              className="px-6 py-3 bg-accent-500 hover:bg-accent-600 text-white font-semibold rounded-xl transition-all hover:shadow-lg hover:shadow-accent-500/25 active:scale-95"
-            >
-              + Add
-            </button>
+
+        {/* Search bar */}
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="🔍  Search exercises..."
+          className="w-full bg-dark-600 border border-dark-500 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-accent-500 transition-colors mb-4"
+        />
+
+        {/* Search results */}
+        {searchResults !== null ? (
+          <div className="flex flex-col gap-1 max-h-60 overflow-y-auto pr-1">
+            {searchResults.length === 0 && (
+              <p className="text-gray-500 text-sm text-center py-4">No exercises found</p>
+            )}
+            {searchResults.map(({ name, group }) => (
+              <button
+                key={`${group}-${name}`}
+                onClick={() => addExercise(name, group)}
+                className="flex items-center justify-between w-full text-left px-4 py-2.5 rounded-xl bg-dark-600 hover:bg-accent-500/20 hover:border-accent-500 border border-transparent transition-all group"
+              >
+                <span className="text-white text-sm font-medium">{name}</span>
+                <span className="text-xs text-gray-500 group-hover:text-accent-400">
+                  {EXERCISE_LIBRARY[group].emoji} {group}
+                </span>
+              </button>
+            ))}
           </div>
-        </div>
+        ) : (
+          <>
+            {/* Muscle group tabs */}
+            <div className="flex gap-2 overflow-x-auto pb-2 mb-3 scrollbar-hide">
+              {MUSCLE_GROUPS.map((mg) => (
+                <button
+                  key={mg.label}
+                  onClick={() => setSelectedMuscle(mg.label)}
+                  className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                    selectedMuscle === mg.label
+                      ? 'bg-accent-500 text-white'
+                      : 'bg-dark-600 text-gray-400 hover:text-white'
+                  }`}
+                >
+                  {mg.emoji} {mg.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Exercise list for selected muscle */}
+            <div className="flex flex-col gap-1 max-h-52 overflow-y-auto pr-1">
+              {EXERCISE_LIBRARY[selectedMuscle].exercises.map((name) => (
+                <button
+                  key={name}
+                  onClick={() => addExercise(name, selectedMuscle)}
+                  className="flex items-center justify-between w-full text-left px-4 py-2.5 rounded-xl bg-dark-600 hover:bg-accent-500/20 hover:border-accent-500 border border-transparent transition-all"
+                >
+                  <span className="text-white text-sm">{name}</span>
+                  <span className="text-accent-400 text-lg">+</span>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </div>
 
       {/* Exercises List */}
